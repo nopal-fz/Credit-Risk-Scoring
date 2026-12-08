@@ -80,7 +80,7 @@ def plot_importance(importance: pd.Series, path, top: int = 15):
     imp = importance.head(top)[::-1]
     fig, ax = plt.subplots(figsize=(6.2, 0.32 * len(imp) + 1.0))
     ax.barh(imp.index, imp.values, color=COLORS["lightgbm"], height=0.6)
-    ax.set_title(f"Top {len(imp)} LightGBM features, mean |SHAP| on test", color=INK, loc="left")
+    ax.set_title(f"Top {len(imp)} features, mean |SHAP| (test)", color=INK, loc="left")
     _style(ax, "Mean |SHAP| (log-odds)", "")
     ax.grid(axis="y", visible=False)
     ax.xaxis.set_major_locator(MaxNLocator(5))
