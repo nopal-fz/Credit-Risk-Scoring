@@ -1,0 +1,53 @@
+# All tunable choices in one place. Every number in the README comes from a run with this file.
+
+seed: 42
+
+split:
+  # application_train has no application date, so an out-of-time split is not possible.
+  # We hold out a stratified test set that is only touched once, for the final report.
+  test_size: 0.20
+  valid_size: 0.20   # share of the full data; used for early stopping and picking the cutoff
+
+# Columns never given to either model.
+exclude_features:
+  - SK_ID_CURR
+  - TARGET
+  - CODE_GENDER   # protected attribute: kept only to audit approval rates by group
+
+scorecard:
+  n_bins: 10            # quantile bins per numeric feature before WoE
+  min_bin_share: 0.05   # categories rarer than this are merged into __OTHER__
+  iv_min: 0.02          # drop features with Information Value below this
+  corr_max: 0.75        # drop a feature if its WoE correlates above this with a stronger one
+  max_features: 20
+  C: 0.1                # L2 strength of the logistic regression (smaller = stronger)
+  pdo: 20               # points to double the odds
+  base_score: 600
+  base_odds: 50         # good:bad odds at base_score
+
+lightgbm:
+  params:
+    objective: binary
+    learning_rate: 0.03
+    num_leaves: 32
+    min_child_samples: 100
+    feature_fraction: 0.5
+    bagging_fraction: 0.8
+    bagging_freq: 1
+    lambda_l2: 10.0
+    verbose: -1
+  num_boost_round: 5000
+  early_stopping_rounds: 200
+
+profit:
+  # Simplified unit economics, as fractions of the loan amount (AMT_CREDIT).
+  # A repaid loan earns `margin`; a defaulted loan loses `lgd` (loss given default).
+  margin: 0.15
+  lgd: 0.60
+  sensitivity:
+    margin: [0.10, 0.15, 0.20]
+    lgd: [0.45, 0.60, 0.75]
+
+duckdb:
+  memory_limit: 6GB
+  threads: 4

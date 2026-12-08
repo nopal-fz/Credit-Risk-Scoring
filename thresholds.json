@@ -1,0 +1,4 @@
+{
+  "lightgbm.test.auc": 0.77,
+  "scorecard.test.auc": 0.73
+}

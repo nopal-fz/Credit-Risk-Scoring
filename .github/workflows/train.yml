@@ -1,0 +1,89 @@
+name: train
+
+# Downloads the Kaggle data, builds features with DuckDB, trains both models,
+# checks the metrics gate, and commits the model + report back to main.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["sql/**", "src/**", "config.yaml", "thresholds.json", ".github/workflows/train.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: train
+  cancel-in-progress: false
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      ZIP: data/raw/home-credit-default-risk.zip
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt kaggle && pip install --no-deps -e .
+
+      - name: Restore Kaggle download
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: data/raw/home-credit-default-risk.zip
+          key: home-credit-default-risk-v1
+
+      - name: Download from Kaggle
+        if: steps.cache.outputs.cache-hit != 'true'
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+        run: |
+          mkdir -p data/raw
+          # an empty secret would shadow the other auth method, so drop unset ones
+          [ -z "$KAGGLE_API_TOKEN" ] && unset KAGGLE_API_TOKEN
+          [ -z "$KAGGLE_USERNAME" ] && unset KAGGLE_USERNAME KAGGLE_KEY
+          kaggle --version
+          kaggle competitions download -c home-credit-default-risk -p data/raw
+          ls -lh data/raw
+
+      - name: Save Kaggle download
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: data/raw/home-credit-default-risk.zip
+          key: home-credit-default-risk-v1
+
+      - name: Unzip
+        run: |
+          unzip -o -q "$ZIP" -d data/raw -x "application_test.csv" "sample_submission.csv" "HomeCredit_columns_description.csv"
+          ls -lh data/raw
+          df -h .
+
+      - name: Build features (DuckDB)
+        run: python -m credit_scoring.features --raw data/raw --out data/features.parquet
+
+      - name: Train and evaluate
+        run: python -m credit_scoring.train --features data/features.parquet
+
+      - name: Metrics gate
+        run: python scripts/check_metrics.py reports/metrics.json thresholds.json
+
+      - name: Report in job summary
+        if: always()
+        run: test -f reports/report.md && cat reports/report.md >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Commit model and report
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "Nopal-Fz"
+          git config user.email "145373069+nopal-fz@users.noreply.github.com"
+          git add models reports
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -m "Update model and report from training run ${GITHUB_SHA::7}"
+          git pull --rebase origin main
+          git push origin HEAD:main

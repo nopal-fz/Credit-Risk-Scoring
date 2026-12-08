@@ -1,0 +1,6 @@
+data/
+reports/
+tests/
+.git/
+.github/
+**/__pycache__

@@ -1,0 +1,7 @@
+# scoring API only (no sklearn / duckdb / matplotlib)
+fastapi==0.165.2
+uvicorn==0.54.0
+lightgbm==4.7.0
+pandas==3.0.5
+numpy==2.5.3
+pyarrow==26.0.1
