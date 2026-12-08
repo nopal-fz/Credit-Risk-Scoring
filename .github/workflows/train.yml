@@ -27,7 +27,7 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - run: pip install -r requirements.txt kaggle && pip install --no-deps -e .
+      - run: pip install -r requirements.txt kaggle six && pip install --no-deps -e .
 
       - name: Restore Kaggle download
         id: cache
