@@ -154,7 +154,7 @@ def run(features_path, model_dir="models", report_dir="reports", cfg: dict | Non
         "cutoff_test": cutoff_test, "breakeven_pd": be, "breakeven_test": breakeven_test,
         "profit_curves": profit_curves, "sensitivity": sensitivity, "calibration": calibration,
         "fairness": fairness, "scorecard_features": scorecard_features,
-        "unexpected_signs": sc.unexpected_signs(), "importance": importance,
+        "dropped_for_sign": sc.dropped_for_sign, "importance": importance,
     }, report_dir)
     print(f"done in {summary['seconds']}s -> {model_dir}/, {report_dir}/report.md")
     return summary

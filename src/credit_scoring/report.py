@@ -214,8 +214,10 @@ def write_report(r: dict, report_dir: Path) -> Path:
         "",
         _fmt_table(sc, ".4f"),
         "",
-        ("Coefficients with an unexpected (positive) sign: " + ", ".join(r["unexpected_signs"]))
-        if r["unexpected_signs"] else "All coefficients have the expected sign.",
+        ("Dropped after fitting because their coefficient came out positive (a safer bin would add risk, "
+         "a collinearity artefact): " + ", ".join(f"`{f}`" for f in r["dropped_for_sign"]) + ". "
+         "Every remaining coefficient is negative.")
+        if r["dropped_for_sign"] else "Every coefficient has the expected (negative) sign.",
         "",
         "## What drives LightGBM",
         "",

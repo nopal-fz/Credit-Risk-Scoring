@@ -44,9 +44,20 @@ class Scorecard:
         iv = self.binner.iv_table().set_index("feature")["iv"]
         self.iv = iv
         self.features = select_features(woe, iv, self.iv_min, self.corr_max, self.max_features)
-        lr = LogisticRegression(C=self.C, max_iter=2000)
-        lr.fit(woe[self.features], np.asarray(y))
-        self.coef = dict(zip(self.features, lr.coef_[0].astype(float)))
+        # A positive coefficient on WoE means "safer bin -> more risk", which is a collinearity
+        # artefact a credit officer cannot defend. Drop the worst offender and refit until none is left.
+        self.dropped_for_sign: list = []
+        while True:
+            lr = LogisticRegression(C=self.C, max_iter=2000)
+            lr.fit(woe[self.features], np.asarray(y))
+            coef = dict(zip(self.features, lr.coef_[0].astype(float)))
+            wrong = {f: c for f, c in coef.items() if c > 0}
+            if not wrong:
+                break
+            worst = max(wrong, key=wrong.get)
+            self.features.remove(worst)
+            self.dropped_for_sign.append(worst)
+        self.coef = coef
         self.intercept = float(lr.intercept_[0])
         return self
 

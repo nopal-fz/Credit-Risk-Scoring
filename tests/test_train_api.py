@@ -50,3 +50,9 @@ def test_score_partial_features_and_monotonic_score(client):
 def test_unknown_feature_rejected(client):
     r = client.post("/score", json={"features": {"NOT_A_FEATURE": 1}})
     assert r.status_code == 422
+
+
+def test_scorecard_coefficients_all_negative(trained):
+    sc = json.loads((trained["models"] / "scorecard.json").read_text())
+    assert sc["features"]
+    assert all(c < 0 for c in sc["coef"].values())
